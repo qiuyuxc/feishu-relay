@@ -7,7 +7,9 @@
 在服务器上运行以下命令。安装器复用已安装的 Node.js 24+，也可为 Linux x86-64 或 ARM64 下载并校验 Node.js 24。需有 Bash、`curl`、`tar` 和 `flock`（通常由 `util-linux` 提供）。
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/qiuyuxc/feishu-relay/main/install.sh | bash
+curl -fsSL --retry 2 --connect-timeout 8 --max-time 20 \
+  -H 'Accept: application/vnd.github.raw+json' \
+  https://api.github.com/repos/qiuyuxc/feishu-relay/contents/install.sh | bash
 ```
 
 默认安装到 `~/.local/share/feishu-relay`。脚本生成管理员密码到该目录的 `.env`，启动并检查 HTTP 服务。检测到可用的 systemd 时注册服务，否则以后台进程运行，日志路径会在安装后显示。再次运行同一条命令可升级，沿用原有 `.env` 和 `data/`。从本地源码部署可在仓库目录运行 `bash install.sh`。
@@ -22,7 +24,7 @@ curl -fsSL https://raw.githubusercontent.com/qiuyuxc/feishu-relay/main/install.s
 | `FEISHU_RELAY_PUBLIC_URL` | 首次安装时填写固定对外地址 |
 | `FEISHU_RELAY_TRUSTED_PROXIES` | 首次安装时填写信任的反向代理 IP 或网段 |
 
-使用管道安装时，把参数加在 `bash` 前，例如 `curl -fsSL https://raw.githubusercontent.com/qiuyuxc/feishu-relay/main/install.sh | FEISHU_RELAY_PORT=8080 bash`。后续配置可在安装目录的 `.env` 中编辑，然后重新运行安装脚本。
+使用管道安装时，把参数加在 `bash` 前，例如将末尾改为 `| FEISHU_RELAY_PORT=8080 bash`。后续配置可在安装目录的 `.env` 中编辑，然后重新运行安装脚本。
 
 ## 手动启动
 

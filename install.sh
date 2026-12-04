@@ -7,6 +7,10 @@ fail() {
   exit 1
 }
 
+download() {
+  curl --proto '=https' -fsSL --connect-timeout 8 --max-time "$1" --retry 2 "$2" -o "$3"
+}
+
 [[ $(uname -s) == Linux ]] || fail '一键安装适用于 Linux。其他平台请按 README 手动启动。'
 command -v flock >/dev/null || fail '请先安装提供 flock 的 util-linux。'
 
@@ -23,8 +27,8 @@ if [[ -n ${BASH_SOURCE[0]:-} && -f ${BASH_SOURCE[0]} && -f $(dirname -- "${BASH_
   source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 else
   mkdir "$temp_dir/source"
-  curl --proto '=https' -fsSL --retry 2 https://codeload.github.com/qiuyuxc/feishu-relay/tar.gz/refs/heads/main |
-    tar -xz -C "$temp_dir/source" --strip-components=1
+  download 20 https://codeload.github.com/qiuyuxc/feishu-relay/tar.gz/refs/heads/main "$temp_dir/source.tar.gz" || fail '无法从 GitHub 下载源码。'
+  tar -xzf "$temp_dir/source.tar.gz" -C "$temp_dir/source" --strip-components=1
   source_dir="$temp_dir/source"
 fi
 
@@ -44,11 +48,11 @@ else
     *) fail '此架构请先安装 Node.js 24 或更新版本。' ;;
   esac
   printf '正在安装 Node.js 24 (%s)…\n' "$arch"
-  curl --proto '=https' -fsSL --retry 2 https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt -o "$temp_dir/node-checksums"
+  download 20 https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt "$temp_dir/node-checksums"
   read -r checksum archive < <(awk -v arch="$arch" '$2 ~ ("^node-v24\\.[0-9]+\\.[0-9]+-linux-" arch "\\.tar\\.gz$") { print $1, $2; exit }' "$temp_dir/node-checksums") || fail '未找到对应架构的 Node.js 下载。'
   version=${archive#node-}
   version=${version%-linux-"$arch".tar.gz}
-  curl --proto '=https' -fsSL --retry 2 "https://nodejs.org/dist/$version/$archive" -o "$temp_dir/$archive"
+  download 180 "https://nodejs.org/dist/$version/$archive" "$temp_dir/$archive"
   (cd "$temp_dir" && printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --status)
   mkdir "$temp_dir/runtime"
   tar -xzf "$temp_dir/$archive" -C "$temp_dir/runtime" --strip-components=1
