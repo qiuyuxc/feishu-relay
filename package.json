@@ -1,0 +1,10 @@
+{
+  "name": "feishu-relay",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "支持自动签名的飞书自定义机器人 Webhook 中转服务",
+  "engines": { "node": ">=24" },
+  "scripts": { "start": "node server.js" }
+}

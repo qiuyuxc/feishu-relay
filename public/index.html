@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN" data-palette="mono">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f5f5">
+  <title>飞书中转台</title>
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div id="startup" class="startup" role="status">
+    <p id="startup-message">正在连接中转服务…</p>
+    <button id="startup-retry" class="button secondary" type="button" data-action="retry" hidden>重试</button>
+  </div>
+
+  <main id="login-view" class="login-view" hidden>
+    <button class="button secondary login-appearance" type="button" data-action="appearance" aria-haspopup="dialog"><span data-icon="appearance"></span>外观</button>
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="brand">
+        <span class="brand-mark" data-icon="route"></span>
+        <span>飞书中转台</span>
+      </div>
+      <h1 id="login-title">登录管理台</h1>
+      <p class="muted">输入管理员密码，管理你的中转地址。</p>
+      <form id="login-form" class="form-stack">
+        <label class="field">
+          <span>管理员密码</span>
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="form-error" role="alert" hidden></p>
+        <button class="button primary" type="submit">登录 <span data-icon="arrow-right"></span></button>
+      </form>
+    </section>
+  </main>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <a class="brand sidebar-brand" href="#relays" aria-label="飞书中转台首页">
+        <span class="brand-mark" data-icon="route"></span>
+        <span>飞书中转台</span>
+      </a>
+      <nav class="navigation" aria-label="管理导航">
+        <a href="#relays" data-nav="relays"><span data-icon="link"></span>中转地址</a>
+        <a href="#access" data-nav="access"><span data-icon="shield"></span>访问控制</a>
+        <a href="#guide" data-nav="guide"><span data-icon="book"></span>使用指南</a>
+        <button type="button" data-action="appearance" aria-haspopup="dialog"><span data-icon="appearance"></span>外观</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="instance">
+          <span data-icon="globe"></span>
+          <div><span>对外中转地址</span><strong id="instance-host"></strong></div>
+        </div>
+        <button class="sidebar-logout" type="button" data-action="logout" aria-label="退出登录" title="退出登录">
+          <span data-icon="logout"></span><span class="logout-label">退出登录</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="page" data-page="relays" aria-labelledby="relays-title">
+        <header class="page-heading">
+          <div>
+            <h1 id="relays-title">中转地址</h1>
+            <p>为飞书自定义机器人生成并管理 Webhook 中转地址。</p>
+          </div>
+          <button class="button primary" type="button" data-action="create"><span data-icon="plus"></span>新建中转</button>
+        </header>
+
+        <section class="flow-panel" aria-labelledby="flow-title">
+          <div class="flow-copy">
+            <h2 id="flow-title">转发消息，按需签名</h2>
+            <p>把中转地址填入开源软件。中转台会把消息投递到飞书群，并为配置了密钥的机器人自动补签名。</p>
+          </div>
+          <div class="flow" aria-label="开源软件发送消息，中转台转发，飞书机器人接收">
+            <div class="flow-step"><span class="flow-icon" data-icon="terminal"></span><span>开源软件</span></div>
+            <span class="flow-connector" aria-hidden="true"></span>
+            <div class="flow-step"><span class="flow-icon flow-active" data-icon="route"></span><span>中转台</span></div>
+            <span class="flow-connector" aria-hidden="true"></span>
+            <div class="flow-step"><span class="flow-icon" data-icon="send"></span><span>飞书机器人</span></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="list-title">
+          <header class="panel-heading">
+            <div class="section-title"><h2 id="list-title">地址列表</h2><span id="relay-count" class="count" title="中转地址数量" hidden></span></div>
+            <label id="search-label" class="search" hidden>
+              <span data-icon="search"></span>
+              <input id="relay-search" type="search" placeholder="搜索名称或地址" aria-label="搜索中转地址">
+            </label>
+          </header>
+          <div id="relay-list"></div>
+        </section>
+      </section>
+
+      <section class="page" data-page="access" aria-labelledby="access-title" hidden>
+        <header class="page-heading">
+          <div>
+            <h1 id="access-title">访问控制</h1>
+            <p>为每个中转地址单独设置允许发送消息的来源 IP。</p>
+          </div>
+        </header>
+        <div class="info-panel">
+          <span class="info-icon" data-icon="shield"></span>
+          <div>
+            <h2>IP 白名单</h2>
+            <p>支持 IPv4、IPv6 和 CIDR 网段。规则留空时，持有完整中转地址的客户端均可调用。</p>
+          </div>
+          <div class="ip-display"><span>本次访问识别到的 IP</span><code id="client-ip"></code></div>
+        </div>
+        <section class="panel" aria-labelledby="rules-title">
+          <header class="panel-heading"><h2 id="rules-title">按中转地址管理</h2></header>
+          <div id="access-list"></div>
+        </section>
+      </section>
+
+      <section class="page" data-page="guide" aria-labelledby="guide-title" hidden>
+        <header class="page-heading">
+          <div>
+            <h1 id="guide-title">使用指南</h1>
+            <p>把飞书机器人接入只支持填写 Webhook 地址的软件。</p>
+          </div>
+        </header>
+        <div class="guide-grid">
+          <article class="panel guide-card">
+            <span class="guide-icon" data-icon="key"></span>
+            <h2>准备机器人配置</h2>
+            <p>在飞书群设置中添加自定义机器人，复制 Webhook 地址。如果机器人启用了签名校验，再复制签名密钥。</p>
+            <a class="text-link" href="https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot" target="_blank" rel="noopener noreferrer">飞书官方文档 <span data-icon="external"></span></a>
+          </article>
+          <article class="panel guide-card">
+            <span class="guide-icon" data-icon="link"></span>
+            <h2>替换软件中的 Webhook</h2>
+            <p>新建中转并粘贴机器人配置。复制生成的中转地址，填到发送软件的 Webhook 设置里。需要限制来源时，把发送软件的出口 IP 加入白名单。</p>
+            <button class="text-link" type="button" data-action="create">新建中转 <span data-icon="arrow-right"></span></button>
+          </article>
+        </div>
+        <article class="panel guide-card guide-example">
+          <h2>从发送端发一条测试消息</h2>
+          <p>把命令中的地址替换为后台生成的完整地址。飞书原生 JSON 会保留消息格式，普通文本和其他 JSON 会以文本消息发送。</p>
+          <pre><code>curl -X POST '中转地址' \
+  -H 'Content-Type: application/json' \
+  -d '{"msg_type":"text","content":{"text":"中转测试"}}'</code></pre>
+          <p>如果飞书机器人也启用了 IP 白名单，请在飞书侧填写<strong>中转服务器</strong>的出口 IP。</p>
+          <p>启用中转地址签名后，在发送软件中填写中转台生成的密钥。请求需带飞书格式的 <code>timestamp</code> 和 <code>sign</code>。</p>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="appearance" aria-labelledby="appearance-title">
+    <header class="dialog-heading">
+      <h2 id="appearance-title">外观</h2>
+      <button class="icon-button" type="button" data-action="close" aria-label="关闭"><span data-icon="x"></span></button>
+    </header>
+    <form id="appearance-form" class="form-stack">
+      <fieldset class="appearance-group">
+        <legend>配色</legend>
+        <div class="appearance-options palette-options">
+          <label><input type="radio" name="palette" value="mono" checked><span class="appearance-option"><span class="palette-swatch mono-swatch" aria-hidden="true"></span>黑白</span></label>
+          <label><input type="radio" name="palette" value="forest"><span class="appearance-option"><span class="palette-swatch forest-swatch" aria-hidden="true"></span>墨绿</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="appearance-group">
+        <legend>显示模式</legend>
+        <div class="appearance-options mode-options">
+          <label><input type="radio" name="mode" value="light"><span class="appearance-option"><span data-icon="sun"></span>浅色</span></label>
+          <label><input type="radio" name="mode" value="dark"><span class="appearance-option"><span data-icon="moon"></span>深色</span></label>
+          <label><input type="radio" name="mode" value="system" checked><span class="appearance-option"><span data-icon="monitor"></span>跟随系统</span></label>
+        </div>
+      </fieldset>
+    </form>
+  </dialog>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <header class="dialog-heading">
+      <h2 id="editor-title">新建中转</h2>
+      <button class="icon-button" type="button" data-action="close" aria-label="关闭"><span data-icon="x"></span></button>
+    </header>
+    <form id="editor-form" class="form-stack">
+      <label class="field">
+        <span>中转名称</span>
+        <input name="name" placeholder="例如：部署通知" maxlength="64" required>
+      </label>
+      <label class="field">
+        <span>飞书 Webhook</span>
+        <input name="webhook" type="url" inputmode="url" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/…" maxlength="300" autocomplete="off" spellcheck="false">
+        <small id="webhook-edit-hint" hidden>留空保留已保存的地址。</small>
+      </label>
+      <label class="field">
+        <span>飞书机器人签名密钥 <small class="optional">可选</small></span>
+        <input name="secret" type="password" maxlength="512" autocomplete="new-password">
+        <small id="secret-hint"></small>
+      </label>
+      <label id="clear-secret-row" class="check-field" hidden>
+        <input name="clearSecret" type="checkbox">
+        <span>移除当前密钥，改为无签名转发</span>
+      </label>
+      <label id="new-allowlist" class="field">
+        <span>IP 白名单 <small class="optional">可选</small></span>
+        <textarea name="allowlist" rows="2" maxlength="4200" placeholder="203.0.113.8 或 2001:db8::/32" autocomplete="off" spellcheck="false"></textarea>
+        <small>每行一条，也可用空格或逗号分隔。留空不限来源 IP。</small>
+      </label>
+      <p class="form-error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button class="button secondary" type="button" data-action="close">取消</button>
+        <button id="editor-submit" class="button primary" type="submit">生成地址</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="details" aria-labelledby="details-title">
+    <header class="dialog-heading">
+      <div><h2 id="details-title"></h2><p id="details-date" class="muted"></p></div>
+      <button class="icon-button" type="button" data-action="close" aria-label="关闭"><span data-icon="x"></span></button>
+    </header>
+    <div class="detail-url">
+      <label for="relay-url">中转地址</label>
+      <div class="copy-field">
+        <input id="relay-url" type="text" readonly spellcheck="false" aria-describedby="url-hint">
+        <button class="button primary" type="button" data-action="copy-detail"><span data-icon="copy"></span>复制</button>
+      </div>
+      <p id="url-hint" class="field-help">将此地址填入软件的 Webhook 设置。</p>
+    </div>
+    <div class="detail-settings">
+      <button class="detail-row" type="button" data-action="edit-details"><span data-icon="edit"></span>飞书机器人配置<span id="detail-signature" class="row-end muted"></span><span data-icon="chevron"></span></button>
+      <button class="detail-row" type="button" data-action="signing"><span data-icon="key"></span>中转地址签名<span id="detail-inbound" class="row-end muted"></span><span data-icon="chevron"></span></button>
+      <button class="detail-row" type="button" data-action="allow-details"><span data-icon="shield"></span>IP 白名单<span id="detail-rules" class="row-end muted"></span><span data-icon="chevron"></span></button>
+    </div>
+    <p id="test-hint" class="field-help">测试由中转台直接发往飞书，用来验证机器人配置。</p>
+    <p id="test-error" class="form-error" role="alert" hidden></p>
+    <footer class="dialog-actions split-actions">
+      <button class="button danger-quiet" type="button" data-action="ask-delete"><span data-icon="trash"></span>删除中转</button>
+      <button class="button secondary" type="button" data-action="test" aria-describedby="test-hint"><span data-icon="send"></span><span id="test-label">发送测试</span></button>
+    </footer>
+  </dialog>
+
+  <dialog id="inbound-signing" aria-labelledby="inbound-title">
+    <header class="dialog-heading">
+      <div><h2 id="inbound-title">中转地址签名</h2><p id="inbound-name" class="muted"></p></div>
+      <button class="icon-button" type="button" data-action="close" aria-label="关闭"><span data-icon="x"></span></button>
+    </header>
+    <p class="muted">在发送软件里填写这里生成的密钥。启用后，中转台按飞书的签名格式校验请求。</p>
+    <p id="inbound-loading" class="field-help" role="status" hidden>正在读取签名设置…</p>
+    <div id="inbound-content" class="signing-content" hidden>
+      <div class="signing-status">
+        <div><strong id="inbound-status"></strong><p id="inbound-status-help" class="field-help"></p></div>
+        <button id="inbound-generate" class="button primary" type="button" data-action="change-signing" data-operation="generate">生成密钥</button>
+        <button id="inbound-toggle" class="button secondary" type="button" data-action="change-signing"></button>
+      </div>
+      <div id="inbound-key-settings" class="signing-content" hidden>
+        <div class="detail-url">
+          <label for="inbound-key">当前密钥</label>
+          <div class="copy-field signing-key">
+            <input id="inbound-key" type="password" readonly autocomplete="off" spellcheck="false">
+            <button id="inbound-reveal" class="button secondary" type="button" data-action="reveal-signing" aria-controls="inbound-key" aria-expanded="false">显示</button>
+            <button class="button primary" type="button" data-action="copy-signing"><span data-icon="copy"></span>复制</button>
+          </div>
+        </div>
+        <div class="signing-rotation">
+          <label class="field"><span>轮换后旧密钥保留时间</span>
+            <select id="inbound-grace"><option value="0">立即失效</option><option value="3600" selected>1 小时</option><option value="86400">24 小时</option></select>
+          </label>
+          <button class="button secondary" type="button" data-action="change-signing" data-operation="rotate">轮换密钥</button>
+        </div>
+        <div id="inbound-previous" class="signing-status" hidden>
+          <div><strong>旧密钥</strong><p id="inbound-expiry" class="field-help"></p></div>
+          <button class="button small danger-quiet" type="button" data-action="change-signing" data-operation="revoke-previous">立即停用</button>
+        </div>
+      </div>
+    </div>
+    <p id="inbound-error" class="form-error" role="alert" hidden></p>
+    <footer class="dialog-actions">
+      <button class="button secondary" type="button" data-action="signing-back">返回地址管理</button>
+    </footer>
+  </dialog>
+
+  <dialog id="allowlist" aria-labelledby="allow-title">
+    <header class="dialog-heading">
+      <div><h2 id="allow-title">编辑 IP 白名单</h2><p id="allow-name" class="muted"></p></div>
+      <button class="icon-button" type="button" data-action="close" aria-label="关闭"><span data-icon="x"></span></button>
+    </header>
+    <form id="allow-form" class="form-stack">
+      <label class="field">
+        <span>允许的来源 IP 或 CIDR 网段</span>
+        <textarea name="allowlist" rows="5" maxlength="4200" placeholder="203.0.113.8&#10;198.51.100.0/24&#10;2001:db8::/32" autocomplete="off" spellcheck="false"></textarea>
+        <small>填写发送软件的出口 IP。每行一条，也可用空格或逗号分隔。留空不限来源 IP。</small>
+      </label>
+      <p class="form-error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button class="button secondary" type="button" data-action="close">取消</button>
+        <button class="button primary" type="submit">保存白名单</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <header class="dialog-heading">
+      <h2 id="delete-title">删除中转地址</h2>
+      <button class="icon-button" type="button" data-action="close" aria-label="关闭"><span data-icon="x"></span></button>
+    </header>
+    <form id="delete-form" class="form-stack">
+      <p class="muted">删除「<strong id="delete-name"></strong>」后，原中转地址将立即失效。</p>
+      <p class="form-error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button class="button secondary" type="button" data-action="close" autofocus>取消</button>
+        <button class="button danger" type="submit">确认删除</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>
